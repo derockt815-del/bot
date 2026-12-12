@@ -13,7 +13,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import CallbackQuery, InlineKeyboardButton, Message
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
---- НАСТРОЙКИ ---
+#--- НАСТРОЙКИ ---
 TOKEN = os.getenv("BOT_TOKEN")
 WEBHOOK_URL = os.getenv("RENDER_EXTERNAL_URL")
 PORT = int(os.getenv("PORT", 10000))
@@ -30,7 +30,7 @@ class BudgetForm(StatesGroup):
 income = State()
 waiting_for_amount = State()
 waiting_for_category = State()
---- КОМАНДЫ ---
+#--- КОМАНДЫ ---
 @router.message(CommandStart())
 async def cmd_start(message: Message, state: FSMContext):
 await state.set_state(BudgetForm.income)
@@ -95,7 +95,7 @@ async def daily_tip(call: CallbackQuery):
 tip = random.choice(TIPS)
 await call.message.answer(f"💡 Совет дня:\n\n{tip}")
 await call.answer()
---- ЗАПУСК ---
+#--- ЗАПУСК ---
 async def on_startup(bot: Bot):
     if WEBHOOK_URL:
 await bot.set_webhook(f"{WEBHOOK_URL}/webhook", drop_pending_updates=True)
