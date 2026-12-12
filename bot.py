@@ -382,7 +382,78 @@ async def recalc(call: CallbackQuery, state: FSMContext):
     await call.answer()
     await ask_income(call.message, state)
 
+# ================= НОВЫЕ ФУНКЦИИ =================
+user_data = {}
 
+TIPS = [
+    "☕ Не покупай кофе с собой — сэкономишь 200 ₽ в день.",
+    "📱 Проверь подписки на телефоне, может, что-то лишнее.",
+    "🛒 Ходи в магазин только со списком и сытым.",
+    "🍲 Готовь сразу на 2 дня — это экономит и время, и деньги.",
+    "🚶‍♂️ Пройди одну остановку пешком — сэкономишь на проезде."
+]
+
+@router.callback_query(F.data == "add_expense")
+async def add_expense_start(call: CallbackQuery, state: FSMContext):
+    await state.set_state("waiting_for_amount")
+    await call.message.answer("Введи сумму траты (только цифры, например: 500):")
+    await call.answer()
+
+@router.message(StateFilter("waiting_for_amount"))
+async def process_amount(message: Message, state: FSMContext):
+    try:
+        amount = int(message.text.replace(" ", "").replace("₽", ""))
+    except ValueError:
+        await message.answer("Ошибка! Введи только число, например: 500")
+        return
+    await state.update_data(current_amount=amount)
+    await state.set_state("waiting_for_category")
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🍔 Еда", callback_data="cat_Еда"), InlineKeyboardButton(text="🚌 Проезд", callback_data="cat_Проезд")],
+        [InlineKeyboardButton(text="🎮 Развлечения", callback_data="cat_Развлечения"), InlineKeyboardButton(text="🧴 Быт", callback_data="cat_Быт")]
+    ])
+    await message.answer(f"Сумма {amount} ₽. Выбери категорию:", reply_markup=kb)
+
+@router.callback_query(F.data.startswith("cat_"))
+async def process_category(call: CallbackQuery, state: FSMContext):
+    category = call.data.split("_")[1]
+    data = await state.get_data()
+    amount = data.get("current_amount")
+    user_id = call.from_user.id
+    if user_id not in user_data:
+        user_data[user_id] = {"expenses": []}
+    user_data[user_id]["expenses"].append({"amount": amount, "category": category})
+    total = sum(item["amount"] for item in user_data[user_id]["expenses"])
+    await call.message.answer(f"✅ Трата {amount} ₽ на «{category}» записана!\nВсего потрачено: {total} ₽")
+    await state.clear()
+    await call.answer()
+
+@router.callback_query(F.data == "show_report")
+async def show_report(call: CallbackQuery):
+    user_id = call.from_user.id
+    if user_id not in user_data or not user_data[user_id]["expenses"]:
+        await call.message.answer("Пока нет записанных трат.")
+        await call.answer()
+        return
+    expenses = user_data[user_id]["expenses"]
+    total = sum(item["amount"] for item in expenses)
+    categories = {}
+    for item in expenses:
+        cat = item["category"]
+        categories[cat] = categories.get(cat, 0) + item["amount"]
+    report = "📈 Твой отчет по тратам:\n\n"
+    for cat, amount in categories.items():
+        report += f"• {cat}: {amount} ₽\n"
+    report += f"\n💰 Всего: {total} ₽"
+    await call.message.answer(report)
+    await call.answer()
+
+@router.callback_query(F.data == "daily_tip")
+async def daily_tip(call: CallbackQuery):
+    tip = random.choice(TIPS)
+    await call.message.answer(f"💡 Совет дня:\n\n{tip}")
+    await call.answer()
+# =================================================
 @router.message()
 async def fallback(message: Message):
     """Любой другой текст вне диалога."""
@@ -403,165 +474,6 @@ async def main():
     dp = Dispatcher(storage=MemoryStorage())
     dp.include_router(router)
     await dp.start_polling(bot)
-# ================= НОВЫЕ ФУНКЦИИ =================
-user_data = {}
 
-TIPS = [
-    "☕ Не покупай кофе с собой — сэкономишь 200 ₽ в день.",
-    "📱 Проверь подписки на телефоне, может, что-то лишнее.",
-    "🛒 Ходи в магазин только со списком и сытым.",
-    "🍲 Готовь сразу на 2 дня — это экономит и время, и деньги.",
-    "🚶‍♂️ Пройди одну остановку пешком — сэкономишь на проезде."
-]
-
-@router.callback_query(F.data == "add_expense")
-async def add_expense_start(call: CallbackQuery, state: FSMContext):
-    await state.set_state("waiting_for_amount")
-    await call.message.answer("Введи сумму траты (только цифры, например: 500):")
-    await call.answer()
-
-@router.message(StateFilter("waiting_for_amount"))
-async def process_amount(message: Message, state: FSMContext):
-    try:
-        amount = int(message.text.replace(" ", "").replace("₽", ""))
-    except ValueError:
-        await message.answer("Ошибка! Введи только число, например: 500")
-        return
-    await state.update_data(current_amount=amount)
-    await state.set_state("waiting_for_category")
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🍔 Еда", callback_data="cat_Еда"), InlineKeyboardButton(text="🚌 Проезд", callback_data="cat_Проезд")],
-        [InlineKeyboardButton(text="🎮 Развлечения", callback_data="cat_Развлечения"), InlineKeyboardButton(text="🧴 Быт", callback_data="cat_Быт")]
-    ])
-    await message.answer(f"Сумма {amount} ₽. Выбери категорию:", reply_markup=kb)
-
-@router.callback_query(F.data.startswith("cat_"))
-async def process_category(call: CallbackQuery, state: FSMContext):
-    category = call.data.split("_")[1]
-    data = await state.get_data()
-    amount = data.get("current_amount")
-    user_id = call.from_user.id
-    if user_id not in user_data:
-        user_data[user_id] = {"expenses": []}
-    user_data[user_id]["expenses"].append({"amount": amount, "category": category})
-    total = sum(item["amount"] for item in user_data[user_id]["expenses"])
-    await call.message.answer(f"✅ Трата {amount} ₽ на «{category}» записана!\nВсего потрачено: {total} ₽")
-    await state.clear()
-    await call.answer()
-
-@router.callback_query(F.data == "show_report")
-async def show_report(call: CallbackQuery):
-    user_id = call.from_user.id
-    if user_id not in user_data or not user_data[user_id]["expenses"]:
-        await call.message.answer("Пока нет записанных трат.")
-        await call.answer()
-        return
-    expenses = user_data[user_id]["expenses"]
-    total = sum(item["amount"] for item in expenses)
-    categories = {}
-    for item in expenses:
-        cat = item["category"]
-        categories[cat] = categories.get(cat, 0) + item["amount"]
-    report = "📈 Твой отчет по тратам:\n\n"
-    for cat, amount in categories.items():
-        report += f"• {cat}: {amount} ₽\n"
-    report += f"\n💰 Всего: {total} ₽"
-    await call.message.answer(report)
-    await call.answer()
-
-@router.callback_query(F.data == "daily_tip")
-async def daily_tip(call: CallbackQuery):
-    tip = random.choice(TIPS)
-    await call.message.answer(f"💡 Совет дня:\n\n{tip}")
-    await call.answer()
-# =================================================
-
-import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
-
-class HealthCheckHandler(BaseHTTPRequestHandler):
-    def do_GET(self):
-        self.send_response(200)
-        self.end_headers()
-        self.wfile.write(b"OK")
-
-def run_health_check():
-    port = int(os.environ.get("PORT", 10000))
-    server = HTTPServer(('0.0.0.0', port), HealthCheckHandler)
-    server.serve_forever()
-
-threading.Thread(target=run_health_check, daemon=True).start()
-# ================= НОВЫЕ ФУНКЦИИ =================
-user_data = {}
-
-TIPS = [
-    "☕ Не покупай кофе с собой — сэкономишь 200 ₽ в день.",
-    "📱 Проверь подписки на телефоне, может, что-то лишнее.",
-    "🛒 Ходи в магазин только со списком и сытым.",
-    "🍲 Готовь сразу на 2 дня — это экономит и время, и деньги.",
-    "🚶‍♂️ Пройди одну остановку пешком — сэкономишь на проезде."
-]
-
-@router.callback_query(F.data == "add_expense")
-async def add_expense_start(call: CallbackQuery, state: FSMContext):
-    await state.set_state("waiting_for_amount")
-    await call.message.answer("Введи сумму траты (только цифры, например: 500):")
-    await call.answer()
-
-@router.message(StateFilter("waiting_for_amount"))
-async def process_amount(message: Message, state: FSMContext):
-    try:
-        amount = int(message.text.replace(" ", "").replace("₽", ""))
-    except ValueError:
-        await message.answer("Ошибка! Введи только число, например: 500")
-        return
-    await state.update_data(current_amount=amount)
-    await state.set_state("waiting_for_category")
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🍔 Еда", callback_data="cat_Еда"), InlineKeyboardButton(text="🚌 Проезд", callback_data="cat_Проезд")],
-        [InlineKeyboardButton(text="🎮 Развлечения", callback_data="cat_Развлечения"), InlineKeyboardButton(text="🧴 Быт", callback_data="cat_Быт")]
-    ])
-    await message.answer(f"Сумма {amount} ₽. Выбери категорию:", reply_markup=kb)
-
-@router.callback_query(F.data.startswith("cat_"))
-async def process_category(call: CallbackQuery, state: FSMContext):
-    category = call.data.split("_")[1]
-    data = await state.get_data()
-    amount = data.get("current_amount")
-    user_id = call.from_user.id
-    if user_id not in user_data:
-        user_data[user_id] = {"expenses": []}
-    user_data[user_id]["expenses"].append({"amount": amount, "category": category})
-    total = sum(item["amount"] for item in user_data[user_id]["expenses"])
-    await call.message.answer(f"✅ Трата {amount} ₽ на «{category}» записана!\nВсего потрачено: {total} ₽")
-    await state.clear()
-    await call.answer()
-
-@router.callback_query(F.data == "show_report")
-async def show_report(call: CallbackQuery):
-    user_id = call.from_user.id
-    if user_id not in user_data or not user_data[user_id]["expenses"]:
-        await call.message.answer("Пока нет записанных трат.")
-        await call.answer()
-        return
-    expenses = user_data[user_id]["expenses"]
-    total = sum(item["amount"] for item in expenses)
-    categories = {}
-    for item in expenses:
-        cat = item["category"]
-        categories[cat] = categories.get(cat, 0) + item["amount"]
-    report = "📈 Твой отчет по тратам:\n\n"
-    for cat, amount in categories.items():
-        report += f"• {cat}: {amount} ₽\n"
-    report += f"\n💰 Всего: {total} ₽"
-    await call.message.answer(report)
-    await call.answer()
-
-@router.callback_query(F.data == "daily_tip")
-async def daily_tip(call: CallbackQuery):
-    tip = random.choice(TIPS)
-    await call.message.answer(f"💡 Совет дня:\n\n{tip}")
-    await call.answer()
-# =================================================
 if __name__ == "__main__":
     asyncio.run(main())
