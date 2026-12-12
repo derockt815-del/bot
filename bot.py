@@ -27,9 +27,9 @@ TIPS = [
 "🚶‍♂️ Пройди одну остановку пешком — сэкономишь на проезде."
 ]
 class BudgetForm(StatesGroup):
-income = State()
-waiting_for_amount = State()
-waiting_for_category = State()
+    income = State()
+    waiting_for_amount = State()
+    waiting_for_category = State()
 #--- КОМАНДЫ ---
 @router.message(CommandStart())
 async def cmd_start(message: Message, state: FSMContext):
