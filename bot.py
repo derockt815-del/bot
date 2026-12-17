@@ -20,9 +20,9 @@ WEBHOOK_URL = os.getenv("RENDER_EXTERNAL_URL")
 PORT = int(os.getenv("PORT", 10000))
 
 router = Router()
-user_data = {}
 user_expenses = {}
 
+# --- 30 СОВЕТОВ ДНЯ ---
 TIPS = [
     "☕ Не покупай кофе с собой — сэкономишь 200 ₽ в день.",
     "📱 Проверь подписки на телефоне, может, что-то лишнее.",
@@ -33,28 +33,87 @@ TIPS = [
     "🧴 Покупай бытовую химию на распродажах большими упаковками.",
     "💧 Пей воду из фильтра, а не покупай бутылочную.",
     "📺 Откажись от платной подписки на кино, если есть бесплатные.",
-    "🎁 Перед покупкой подожди 24 часа — часто желание проходит."
+    "🎁 Перед покупкой подожди 24 часа — часто желание проходит.",
+    "🍳 Готовь яичницу или омлет на завтрак — дешевле кафе.",
+    "🥦 Замороженные овощи часто дешевле свежих и не портятся.",
+    "🍞 Хлеб бери в нарезке только если съешь за 2 дня.",
+    "🚌 Купи проездной, если ездишь больше 20 раз в месяц.",
+    "📚 Пользуйся библиотекой вместо покупки книг.",
+    "👕 Смотри скидки на одежду в конце сезона.",
+    "💊 Не покупай БАДы без назначения врача.",
+    "🎮 Играй в бесплатные игры или по скидкам.",
+    "🐾 Корм для животных покупай большими упаковками.",
+    "💳 Не бери кредитку, если не уверен, что вернёшь в срок.",
+    "🧹 Убирайся дома сам — клининг дорого.",
+    "🍕 Пицца на заказ дороже домашней в 2–3 раза.",
+    "🎧 Музыка и фильмы — есть бесплатные приложения.",
+    "🚬 Отказ от сигарет экономит до 3 000 ₽ в месяц.",
+    "🍫 Сладкое бери по акции, но не больше одной штуки.",
+    "🧃 Соки замени на воду или чай — дешевле и полезнее.",
+    "📦 Покупки на маркетплейсах — только по списку.",
+    "🎓 Студенческие скидки есть во многих сервисах.",
+    "🧺 Стирай при 30°C — экономишь электричество.",
+    "💰 Откладывай 10% сразу в день получения денег."
 ]
 
-SHOPPING_LIST = (
-    "📋 Список покупок на неделю:\n\n"
-    "Гречка 1 кг — 120 ₽\n"
-    "Рис 1 кг — 110 ₽\n"
-    "Макароны 900 г — 90 ₽\n"
-    "Овсяные хлопья 500 г — 70 ₽\n"
-    "Картофель 2 кг — 120 ₽\n"
-    "Морковь и лук по 0,5 кг — 70 ₽\n"
-    "Курица (бёдра) 1 кг — 380 ₽\n"
-    "Яйца 10 шт. — 120 ₽\n"
-    "Молоко 2 л — 150 ₽\n"
-    "Кефир или творог — 100 ₽\n"
-    "Хлеб 2 шт. — 110 ₽\n"
-    "Овощи около 1,5 кг — 200 ₽\n"
-    "Фрукты 1 кг — 130 ₽\n"
-    "Масло, соль, специи, чай — 100 ₽\n\n"
-    "Итого: 1 870 ₽\n"
-    "С запасом на рост цен: 2 000 ₽"
-)
+# --- 3 ВАРИАНТА СПИСКА ПОКУПОК ---
+SHOPPING_LISTS = {
+    "econom": (
+        "📋 Экономный закуп на неделю:\n\n"
+        "Гречка 1 кг — 120 ₽\n"
+        "Рис 1 кг — 110 ₽\n"
+        "Макароны 900 г — 90 ₽\n"
+        "Овсяные хлопья 500 г — 70 ₽\n"
+        "Картофель 2 кг — 120 ₽\n"
+        "Морковь и лук по 0,5 кг — 70 ₽\n"
+        "Яйца 10 шт. — 120 ₽\n"
+        "Хлеб 2 шт. — 110 ₽\n"
+        "Капуста 1 кг — 60 ₽\n"
+        "Масло, соль, чай — 100 ₽\n\n"
+        "Итого: ~970 ₽\n"
+        "Подходит, если денег совсем мало."
+    ),
+    "balanced": (
+        "📋 Сбалансированный закуп на неделю:\n\n"
+        "Гречка 1 кг — 120 ₽\n"
+        "Рис 1 кг — 110 ₽\n"
+        "Макароны 900 г — 90 ₽\n"
+        "Овсяные хлопья 500 г — 70 ₽\n"
+        "Картофель 2 кг — 120 ₽\n"
+        "Морковь и лук по 0,5 кг — 70 ₽\n"
+        "Курица (бёдра) 1 кг — 380 ₽\n"
+        "Яйца 10 шт. — 120 ₽\n"
+        "Молоко 2 л — 150 ₽\n"
+        "Кефир или творог — 100 ₽\n"
+        "Хлеб 2 шт. — 110 ₽\n"
+        "Овощи около 1,5 кг — 200 ₽\n"
+        "Фрукты 1 кг — 130 ₽\n"
+        "Масло, соль, специи, чай — 100 ₽\n\n"
+        "Итого: 1 870 ₽\n"
+        "С запасом на рост цен: 2 000 ₽"
+    ),
+    "plus": (
+        "📋 Закуп с запасом на неделю:\n\n"
+        "Гречка 1 кг — 120 ₽\n"
+        "Рис 1 кг — 110 ₽\n"
+        "Макароны 1 кг — 100 ₽\n"
+        "Овсяные хлопья 1 кг — 130 ₽\n"
+        "Картофель 3 кг — 180 ₽\n"
+        "Морковь и лук по 1 кг — 140 ₽\n"
+        "Курица (бёдра) 2 кг — 760 ₽\n"
+        "Фарш 500 г — 350 ₽\n"
+        "Яйца 20 шт. — 240 ₽\n"
+        "Молоко 3 л — 220 ₽\n"
+        "Кефир/творог 2 шт. — 200 ₽\n"
+        "Хлеб 3 шт. — 165 ₽\n"
+        "Овощи 2 кг — 280 ₽\n"
+        "Фрукты 2 кг — 260 ₽\n"
+        "Масло, соль, специи, чай — 150 ₽\n"
+        "Заморозка (овощи, пельмени) — 400 ₽\n\n"
+        "Итого: ~3 800 ₽\n"
+        "Хватит на 1,5–2 недели."
+    )
+}
 
 BLACKLIST = (
     "🚫 Чёрный список трат:\n\n"
@@ -70,6 +129,25 @@ BLACKLIST = (
     "4. Только потом бери резерв"
 )
 
+CATEGORIES = [
+    ("🍔 Еда", "cat_Еда"),
+    ("🚌 Проезд", "cat_Проезд"),
+    ("🏠 Жильё", "cat_Жильё"),
+    ("📱 Связь", "cat_Связь"),
+    ("🧴 Быт", "cat_Быт"),
+    ("🎮 Развлечения", "cat_Развлечения"),
+    ("👕 Одежда", "cat_Одежда"),
+    ("💊 Здоровье", "cat_Здоровье"),
+    ("📚 Учёба", "cat_Учёба"),
+    ("🎁 Подарки", "cat_Подарки"),
+    ("☕ Кафе", "cat_Кафе"),
+    ("🚬 Вредное", "cat_Вредное"),
+    ("🐾 Животные", "cat_Животные"),
+    ("💳 Долги", "cat_Долги"),
+    ("✈️ Путешествия", "cat_Путешествия"),
+    ("💰 Другое", "cat_Другое"),
+]
+
 class BudgetForm(StatesGroup):
     income = State()
     rent = State()
@@ -77,6 +155,32 @@ class BudgetForm(StatesGroup):
     transport = State()
     waiting_for_amount = State()
     waiting_for_category = State()
+
+def back_to_menu_kb():
+    kb = InlineKeyboardBuilder()
+    kb.button(text="⬅️ Вернуться в меню", callback_data="back_menu")
+    return kb.as_markup()
+
+def main_menu_kb():
+    kb = InlineKeyboardBuilder()
+    kb.button(text="📋 Список покупок", callback_data="shopping")
+    kb.button(text="🚫 Чёрный список", callback_data="blacklist")
+    kb.button(text="📊 Записать трату", callback_data="add_expense")
+    kb.button(text="📈 Мой отчет", callback_data="show_report")
+    kb.button(text="💡 Совет дня", callback_data="daily_tip")
+    kb.button(text="🆘 Деньги кончаются", callback_data="emergency")
+    kb.button(text="🔄 Пересчитать бюджет", callback_data="recalc")
+    kb.adjust(1)
+    return kb.as_markup()
+
+def shopping_variants_kb():
+    kb = InlineKeyboardBuilder()
+    kb.button(text="💰 Экономный", callback_data="shop_econom")
+    kb.button(text="⚖️ Сбалансированный", callback_data="shop_balanced")
+    kb.button(text="📦 С запасом", callback_data="shop_plus")
+    kb.button(text="⬅️ Вернуться в меню", callback_data="back_menu")
+    kb.adjust(1)
+    return kb.as_markup()
 
 @router.message(CommandStart())
 async def cmd_start(message: Message, state: FSMContext):
@@ -157,16 +261,6 @@ async def process_transport(message: Message, state: FSMContext):
     reserve = int(income * 0.1)
     weekly = max(0, (income - rent - utilities - reserve - transport) // 4)
 
-    kb = InlineKeyboardBuilder()
-    kb.button(text="📋 Список покупок", callback_data="shopping")
-    kb.button(text="🚫 Чёрный список", callback_data="blacklist")
-    kb.button(text="📊 Записать трату", callback_data="add_expense")
-    kb.button(text="📈 Мой отчет", callback_data="show_report")
-    kb.button(text="💡 Совет дня", callback_data="daily_tip")
-    kb.button(text="🆘 Деньги кончаются", callback_data="emergency")
-    kb.button(text="🔄 Пересчитать бюджет", callback_data="recalc")
-    kb.adjust(1)
-
     await state.set_state(None)
     await message.answer(
         f"📊 Твой бюджет на месяц:\n\n"
@@ -179,17 +273,33 @@ async def process_transport(message: Message, state: FSMContext):
         f"Резерв (10%): {reserve} ₽\n\n"
         f"Недельный лимит: {weekly} ₽\n\n"
         f"Выбери действие:",
-        reply_markup=kb.as_markup()
+        reply_markup=main_menu_kb()
     )
+
+@router.callback_query(F.data == "back_menu")
+async def cb_back_menu(call: CallbackQuery, state: FSMContext):
+    await state.set_state(None)
+    await call.message.answer("Главное меню:", reply_markup=main_menu_kb())
+    await call.answer()
 
 @router.callback_query(F.data == "shopping")
 async def cb_shopping(call: CallbackQuery):
-    await call.message.answer(SHOPPING_LIST)
+    await call.message.answer(
+        "Выбери вариант закупа:",
+        reply_markup=shopping_variants_kb()
+    )
+    await call.answer()
+
+@router.callback_query(F.data.startswith("shop_"))
+async def cb_shop_variant(call: CallbackQuery):
+    variant = call.data.split("_")[1]
+    text = SHOPPING_LISTS.get(variant, "Ошибка выбора")
+    await call.message.answer(text, reply_markup=back_to_menu_kb())
     await call.answer()
 
 @router.callback_query(F.data == "blacklist")
 async def cb_blacklist(call: CallbackQuery):
-    await call.message.answer(BLACKLIST)
+    await call.message.answer(BLACKLIST, reply_markup=back_to_menu_kb())
     await call.answer()
 
 @router.callback_query(F.data == "emergency")
@@ -199,7 +309,8 @@ async def cb_emergency(call: CallbackQuery):
         "1. Посмотри, на что ушли деньги. Проверь чёрный список.\n"
         "2. Убери «желаемое» до конца недели.\n"
         "3. Перейди на простое меню: крупы, яйца, овощи.\n"
-        "4. Только после этого используй резерв и запиши, сколько взял."
+        "4. Только после этого используй резерв и запиши, сколько взял.",
+        reply_markup=back_to_menu_kb()
     )
     await call.answer()
 
@@ -213,7 +324,10 @@ async def cb_recalc(call: CallbackQuery, state: FSMContext):
 @router.callback_query(F.data == "add_expense")
 async def add_expense_start(call: CallbackQuery, state: FSMContext):
     await state.set_state(BudgetForm.waiting_for_amount)
-    await call.message.answer("Введи сумму траты (только цифры, например: 500):")
+    await call.message.answer(
+        "Введи сумму траты (только цифры, например: 500):",
+        reply_markup=back_to_menu_kb()
+    )
     await call.answer()
 
 @router.message(BudgetForm.waiting_for_amount)
@@ -224,26 +338,34 @@ async def process_amount(message: Message, state: FSMContext):
         return await message.answer("Ошибка! Введи только число, например: 500")
     await state.update_data(current_amount=amount)
     await state.set_state(BudgetForm.waiting_for_category)
+
     kb = InlineKeyboardBuilder()
-    kb.button(text="🍔 Еда", callback_data="cat_Еда")
-    kb.button(text="🚌 Проезд", callback_data="cat_Проезд")
-    kb.button(text="🎮 Развлечения", callback_data="cat_Развлечения")
-    kb.button(text="🧴 Быт", callback_data="cat_Быт")
+    for text, data in CATEGORIES:
+        kb.button(text=text, callback_data=data)
+    kb.button(text="⬅️ Вернуться в меню", callback_data="back_menu")
     kb.adjust(2)
-    await message.answer(f"Сумма {amount} ₽. Выбери категорию:", reply_markup=kb.as_markup())
+
+    await message.answer(
+        f"Сумма {amount} ₽. Выбери категорию:",
+        reply_markup=kb.as_markup()
+    )
 
 @router.callback_query(F.data.startswith("cat_"))
 async def process_category(call: CallbackQuery, state: FSMContext):
-    category = call.data.split("_")[1]
+    category = call.data.split("_", 1)[1]
     data = await state.get_data()
     amount = data.get("current_amount")
     user_id = call.from_user.id
+
     if user_id not in user_expenses:
         user_expenses[user_id] = []
+
     user_expenses[user_id].append({"amount": amount, "category": category})
     total = sum(item["amount"] for item in user_expenses[user_id])
+
     await call.message.answer(
-        f"✅ Трата {amount} ₽ на «{category}» записана!\nВсего потрачено: {total} ₽"
+        f"✅ Трата {amount} ₽ на «{category}» записана!\nВсего потрачено: {total} ₽",
+        reply_markup=back_to_menu_kb()
     )
     await state.clear()
     await call.answer()
@@ -252,26 +374,32 @@ async def process_category(call: CallbackQuery, state: FSMContext):
 async def show_report(call: CallbackQuery):
     user_id = call.from_user.id
     if user_id not in user_expenses or not user_expenses[user_id]:
-        await call.message.answer("Пока нет записанных трат. Нажми «📊 Записать трату».")
+        await call.message.answer(
+            "Пока нет записанных трат. Нажми «📊 Записать трату».",
+            reply_markup=back_to_menu_kb()
+        )
         await call.answer()
         return
+
     expenses = user_expenses[user_id]
     total = sum(item["amount"] for item in expenses)
     categories = {}
     for item in expenses:
         cat = item["category"]
         categories[cat] = categories.get(cat, 0) + item["amount"]
+
     report = "📈 Твой отчет по тратам:\n\n"
     for cat, amount in categories.items():
         report += f"• {cat}: {amount} ₽\n"
     report += f"\n💰 Всего потрачено: {total} ₽"
-    await call.message.answer(report)
+
+    await call.message.answer(report, reply_markup=back_to_menu_kb())
     await call.answer()
 
 @router.callback_query(F.data == "daily_tip")
 async def daily_tip(call: CallbackQuery):
     tip = random.choice(TIPS)
-    await call.message.answer(f"💡 Совет дня:\n\n{tip}")
+    await call.message.answer(f"💡 Совет дня:\n\n{tip}", reply_markup=back_to_menu_kb())
     await call.answer()
 
 @router.message()
